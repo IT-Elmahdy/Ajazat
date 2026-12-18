@@ -36,10 +36,13 @@ class LeaveTypeForm
                         Toggle::make('requires_attachment')
                             ->label('يتطلب إرفاق مستند')
                             ->helperText('يجب على الموظف رفع تقرير أو مستند عند طلب هذه الإجازة.'),
+                        Toggle::make('accrues_daily')
+                            ->label('يتراكم يومياً')
+                            ->helperText('يزيد الرصيد تدريجياً كل يوم خلال سنة الخدمة من ذكرى تاريخ التعيين بدل منحه كاملاً من أولها.'),
                         Toggle::make('is_active')
                             ->label('مفعل')
                             ->default(true),
-                    ])->columns(2),
+                    ])->columns(3),
             ]);
     }
 }

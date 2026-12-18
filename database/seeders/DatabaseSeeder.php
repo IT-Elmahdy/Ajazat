@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Actions\EnsureLeaveBalances;
 use App\Enums\ApprovalAction;
 use App\Enums\LeaveRequestStatus;
 use App\Models\ApprovalLog;
@@ -90,6 +91,7 @@ class DatabaseSeeder extends Seeder
             'name' => 'إجازة سنوية',
             'color' => '#3B82F6',
             'max_days_per_year' => 21,
+            'accrues_daily' => true,
             'requires_attachment' => false,
             'is_active' => true,
         ]);
@@ -98,6 +100,7 @@ class DatabaseSeeder extends Seeder
             'name' => 'إجازة مرضية',
             'color' => '#EF4444',
             'max_days_per_year' => 10,
+            'accrues_daily' => false,
             'requires_attachment' => true,
             'is_active' => true,
         ]);
@@ -106,6 +109,7 @@ class DatabaseSeeder extends Seeder
             'name' => 'إجازة بدون أجر',
             'color' => '#6B7280',
             'max_days_per_year' => 30,
+            'accrues_daily' => false,
             'requires_attachment' => false,
             'is_active' => true,
         ]);
@@ -114,6 +118,7 @@ class DatabaseSeeder extends Seeder
             'name' => 'إجازة طارئة',
             'color' => '#F59E0B',
             'max_days_per_year' => 5,
+            'accrues_daily' => false,
             'requires_attachment' => false,
             'is_active' => true,
         ]);
@@ -121,14 +126,14 @@ class DatabaseSeeder extends Seeder
         $allUsers = [$admin, $techManager, $devUser1, $devUser2, $marketingUser];
         $leaveTypes = [$annualLeave, $sickLeave, $unpaidLeave, $emergencyLeave];
 
-        // 4. أرصدة الإجازات للسنة الحالية (Leave Balances)
-        $currentYear = (int) date('Y');
+        // 4. أرصدة الإجازات لسنة الخدمة الحالية (Leave Balances)
         foreach ($allUsers as $user) {
             foreach ($leaveTypes as $type) {
                 LeaveBalance::create([
                     'user_id' => $user->id,
                     'leave_type_id' => $type->id,
-                    'year' => $currentYear,
+                    'year' => EnsureLeaveBalances::serviceYearFor($user, now()),
+                    'opening_balance_days' => 0,
                     'entitled_days' => $type->max_days_per_year,
                     'used_days' => 0,
                     'adjustment_days' => 0,
@@ -165,7 +170,7 @@ class DatabaseSeeder extends Seeder
         // تحديث الرصيد للطلب المقبول
         LeaveBalance::where('user_id', $devUser1->id)
             ->where('leave_type_id', $annualLeave->id)
-            ->where('year', $currentYear)
+            ->where('year', EnsureLeaveBalances::serviceYearFor($devUser1, $approvedRequest->start_date))
             ->increment('used_days', 3);
 
         ApprovalLog::create([

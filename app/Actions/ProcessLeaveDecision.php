@@ -6,11 +6,14 @@ use App\Enums\ApprovalAction;
 use App\Enums\LeaveRequestStatus;
 use App\Models\LeaveBalance;
 use App\Models\LeaveRequest;
+use App\Models\LeaveType;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 class ProcessLeaveDecision
 {
+    public function __construct(private EnsureLeaveBalances $ensureLeaveBalances) {}
+
     /**
      * Approve a leave request and deduct from the employee's balance.
      */
@@ -79,35 +82,38 @@ class ProcessLeaveDecision
     }
 
     /**
-     * Deduct days from the employee's leave balance.
+     * Deduct days from the balance whose service period (anchored to
+     * the employee's hire-date anniversary) contains the request's
+     * start date, creating it first if needed.
      */
     private function deductBalance(LeaveRequest $leaveRequest): void
     {
-        $balance = LeaveBalance::firstOrCreate(
-            [
-                'user_id' => $leaveRequest->user_id,
-                'leave_type_id' => $leaveRequest->leave_type_id,
-                'year' => $leaveRequest->start_date->year,
-            ],
-            [
-                'entitled_days' => 0,
-                'used_days' => 0,
-                'adjustment_days' => 0,
-            ]
+        $leaveType = LeaveType::withTrashed()->findOrFail($leaveRequest->leave_type_id);
+
+        $balance = $this->ensureLeaveBalances->ensureForDate(
+            User::findOrFail($leaveRequest->user_id),
+            $leaveType,
+            $leaveRequest->start_date,
         );
 
         $balance->increment('used_days', (float) $leaveRequest->days_count);
     }
 
     /**
-     * Reverse a balance deduction when a leave is cancelled.
+     * Reverse a balance deduction when a leave is cancelled, on the
+     * same service-year balance the deduction targeted.
      */
     private function reverseBalance(LeaveRequest $leaveRequest): void
     {
+        $employee = User::find($leaveRequest->user_id);
+        $serviceYear = $employee !== null
+            ? EnsureLeaveBalances::serviceYearFor($employee, $leaveRequest->start_date)
+            : $leaveRequest->start_date->year;
+
         $balance = LeaveBalance::where([
             'user_id' => $leaveRequest->user_id,
             'leave_type_id' => $leaveRequest->leave_type_id,
-            'year' => $leaveRequest->start_date->year,
+            'year' => $serviceYear,
         ])->first();
 
         if ($balance) {
