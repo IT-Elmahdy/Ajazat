@@ -29,6 +29,9 @@ class LeaveTypesTable
                     ->label('الحد الأقصى سنوياً')
                     ->numeric()
                     ->sortable(),
+                IconColumn::make('accrues_daily')
+                    ->label('يتراكم يومياً')
+                    ->boolean(),
                 IconColumn::make('requires_attachment')
                     ->label('يتطلب مرفق')
                     ->boolean(),

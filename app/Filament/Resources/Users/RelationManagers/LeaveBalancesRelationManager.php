@@ -35,10 +35,18 @@ class LeaveBalancesRelationManager extends RelationManager
                     ->searchable()
                     ->preload(),
                 TextInput::make('year')
-                    ->label('السنة')
+                    ->label('سنة الخدمة (تبدأ)')
+                    ->helperText('السنة الميلادية التي تبدأ فيها سنة خدمة الموظف من ذكرى تاريخ التعيين.')
                     ->required()
                     ->numeric()
                     ->default((int) date('Y')),
+                TextInput::make('opening_balance_days')
+                    ->label('الرصيد الافتتاحي (أيام)')
+                    ->helperText('رصيد مرحّل أو ابتدائي يضاف إلى المستحق عند حساب المتبقي.')
+                    ->required()
+                    ->numeric()
+                    ->minValue(0)
+                    ->default(0),
                 TextInput::make('entitled_days')
                     ->label('الأيام المستحقة')
                     ->required()
@@ -67,10 +75,18 @@ class LeaveBalancesRelationManager extends RelationManager
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('year')
-                    ->label('السنة')
+                    ->label('سنة الخدمة (تبدأ)')
+                    ->sortable(),
+                TextColumn::make('opening_balance_days')
+                    ->label('الافتتاحي')
+                    ->numeric()
                     ->sortable(),
                 TextColumn::make('entitled_days')
-                    ->label('المستحق')
+                    ->label('المستحق سنوياً')
+                    ->numeric()
+                    ->sortable(),
+                TextColumn::make('accrued_days')
+                    ->label('المستحق حتى اليوم')
                     ->numeric()
                     ->sortable(),
                 TextColumn::make('used_days')

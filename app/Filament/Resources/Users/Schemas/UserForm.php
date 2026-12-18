@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Users\Schemas;
 
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
@@ -26,6 +27,10 @@ class UserForm
                             ->required()
                             ->unique(ignoreRecord: true)
                             ->maxLength(255),
+                        DatePicker::make('hire_date')
+                            ->label('تاريخ التعيين')
+                            ->helperText('يُستخدم لحساب تراكم رصيد الإجازة السنوية يومياً من تاريخ التعيين.')
+                            ->native(false),
                         TextInput::make('password')
                             ->label('كلمة المرور')
                             ->password()

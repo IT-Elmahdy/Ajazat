@@ -25,10 +25,18 @@ class LeaveBalanceForm
                     ->preload()
                     ->required(),
                 TextInput::make('year')
-                    ->label('السنة')
+                    ->label('سنة الخدمة (تبدأ)')
+                    ->helperText('السنة الميلادية التي تبدأ فيها سنة خدمة الموظف من ذكرى تاريخ التعيين.')
                     ->required()
                     ->numeric()
                     ->default((int) date('Y')),
+                TextInput::make('opening_balance_days')
+                    ->label('الرصيد الافتتاحي (أيام)')
+                    ->helperText('رصيد مرحّل أو ابتدائي يضاف إلى المستحق عند حساب المتبقي.')
+                    ->required()
+                    ->numeric()
+                    ->minValue(0)
+                    ->default(0),
                 TextInput::make('entitled_days')
                     ->label('الأيام المستحقة')
                     ->required()

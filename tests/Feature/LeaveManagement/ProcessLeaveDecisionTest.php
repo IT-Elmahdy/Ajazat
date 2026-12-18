@@ -12,14 +12,11 @@ beforeEach(function () {
     $this->manager = User::factory()->create();
     $this->employee = User::factory()->create(['manager_id' => $this->manager->id]);
     $this->leaveType = LeaveType::factory()->create(['max_days_per_year' => 21]);
-    $this->balance = LeaveBalance::factory()->create([
-        'user_id' => $this->employee->id,
-        'leave_type_id' => $this->leaveType->id,
-        'year' => now()->year,
-        'entitled_days' => 21,
-        'used_days' => 0,
-        'adjustment_days' => 0,
-    ]);
+    // Creating the leave type auto-creates the employee's balance.
+    $this->balance = LeaveBalance::where('user_id', $this->employee->id)
+        ->where('leave_type_id', $this->leaveType->id)
+        ->where('year', now()->year)
+        ->firstOrFail();
     $this->leaveRequest = LeaveRequest::factory()->create([
         'user_id' => $this->employee->id,
         'leave_type_id' => $this->leaveType->id,
@@ -28,7 +25,7 @@ beforeEach(function () {
         'days_count' => 5,
         'status' => LeaveRequestStatus::Pending,
     ]);
-    $this->action = new ProcessLeaveDecision;
+    $this->action = app(ProcessLeaveDecision::class);
 });
 
 test('approving a leave request updates status and deducts balance', function () {
@@ -96,10 +93,11 @@ test('cancelling a pending request does not affect balance', function () {
 
 test('remaining days accessor computes correctly', function () {
     $balance = LeaveBalance::factory()->create([
+        'opening_balance_days' => 3,
         'entitled_days' => 21,
         'used_days' => 5,
         'adjustment_days' => 2,
     ]);
 
-    expect($balance->remaining_days)->toBe(18.0);
+    expect($balance->remaining_days)->toBe(21.0);
 });

@@ -18,9 +18,18 @@ class LeaveTypeFactory extends Factory
             ]),
             'color' => fake()->hexColor(),
             'max_days_per_year' => fake()->randomElement([5, 10, 14, 21, 30]),
+            'accrues_daily' => false,
             'requires_attachment' => false,
             'is_active' => true,
         ];
+    }
+
+    /**
+     * Mark the leave type as accruing its balance daily.
+     */
+    public function accruesDaily(): static
+    {
+        return $this->state(fn () => ['accrues_daily' => true]);
     }
 
     /**
